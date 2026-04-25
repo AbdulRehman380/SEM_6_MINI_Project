@@ -1,0 +1,10 @@
+**/*.pkl
+**/*.joblib
+**/models/
+venv/
+.conda/
+__pycache__/
+*.db
+.dist/
+.ipynb_checkpoints/
+

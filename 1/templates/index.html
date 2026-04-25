@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Climate AI Platform</title>
+    <meta name="description" content="AI-powered climate prediction platform using an RF+XGBoost ensemble trained on 40+ cities with precipitation, cloud cover, and solar radiation features for superior real-world accuracy.">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+
+    <!-- Video Background -->
+    <div class="video-bg-container">
+        <video autoplay muted loop playsinline id="bg-video">
+            <source src="{{ url_for('static', filename='video/bg.mp4') }}" type="video/mp4">
+        </video>
+        <div class="bg-overlay"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="glass-nav">
+        <div class="nav-brand">
+            <span class="logo-icon">🌍</span>
+            <h1>Climate<span class="highlight">AI</span></h1>
+        </div>
+        <div id="nav-actions"></div>
+    </nav>
+
+    <main class="app-container">
+
+        <!-- PAGE 1: AUTHENTICATION -->
+        <section id="auth-view" class="view section-active">
+            <div class="glass-panel auth-panel">
+                <div class="auth-tabs">
+                    <button class="tab-btn active" id="tab-login">Login</button>
+                    <button class="tab-btn" id="tab-register">Register</button>
+                </div>
+                <div class="form-container">
+                    <form id="auth-form" autocomplete="off">
+                        <div class="input-group">
+                            <label for="username">Username</label>
+                            <input type="text" id="username" class="custom-input" required placeholder="Enter your username">
+                        </div>
+                        <div class="input-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" class="custom-input" required placeholder="Enter your password">
+                        </div>
+
+                        <div id="extra-login-opts" class="auth-options">
+                            <label class="remember-me">
+                                <input type="checkbox" id="remember-me" checked>
+                                <span>Remember me</span>
+                            </label>
+                            <a href="#" class="forgot-pwd" id="forgot-password">Forgot password?</a>
+                        </div>
+
+                        <p id="auth-error-msg" class="error-msg"></p>
+                        <p id="auth-success-msg" class="success-msg"></p>
+                        <button type="submit" class="primary-btn btn-large" id="auth-submit-btn">
+                            <span class="btn-text">Login to Continue →</span>
+                            <div class="loader" style="display:none;"></div>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 2: LOCATION SELECTION -->
+        <section id="location-view" class="view">
+            <div class="dashboard-header animate-fade-in">
+                <h2>1. Select Target Region</h2>
+                <p>Choose the geographical parameters to anchor your forecasting module.</p>
+            </div>
+
+            <div class="glass-panel prediction-panel animate-slide-up">
+                <form id="location-form" class="step-form">
+                    <div class="input-group">
+                        <label>Continent</label>
+                        <select id="sel-continent" required class="custom-select">
+                            <option value="">-- Select Continent --</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Country</label>
+                        <input list="country-list" id="sel-country" class="custom-input" placeholder="Type or select a country" disabled required autocomplete="off">
+                        <datalist id="country-list"></datalist>
+                    </div>
+                    <div class="input-group">
+                        <label>City</label>
+                        <input list="city-list" id="sel-city" class="custom-input" placeholder="Type or select a city" disabled required autocomplete="off">
+                        <datalist id="city-list"></datalist>
+                    </div>
+                    <div class="form-actions">
+                        <p id="location-error-msg" class="error-msg"></p>
+                        <button type="submit" class="primary-btn next-btn">Proceed to Date →</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- PAGE 3: DATE INPUT -->
+        <section id="date-view" class="view">
+            <div class="dashboard-header animate-fade-in">
+                <h2>2. Specify Prediction Timeline</h2>
+                <p>Configure the precise target date to generate localized impact models.</p>
+            </div>
+
+            <div class="glass-panel prediction-panel animate-slide-up sub-panel">
+                <div class="selection-summary">
+                    <span>Targeting: <strong id="summary-location" class="highlight">---</strong></span>
+                    <button type="button" class="back-btn" id="back-to-loc">← Change Location</button>
+                </div>
+
+                <form id="predict-form" class="step-form">
+                    <div class="date-row">
+                        <div class="input-group">
+                            <label>Year</label>
+                            <input type="number" id="pred-year" class="custom-input" required placeholder="e.g. 2026" min="1850" max="2100">
+                        </div>
+                        <div class="input-group">
+                            <label>Month</label>
+                            <input type="number" id="pred-month" class="custom-input" required placeholder="1 – 12" min="1" max="12">
+                        </div>
+                        <div class="input-group">
+                            <label>Day</label>
+                            <input type="number" id="pred-day" class="custom-input" required placeholder="1 – 31" min="1" max="31">
+                        </div>
+                    </div>
+                    <div class="predict-actions full-width">
+                        <p id="predict-error-msg" class="error-msg"></p>
+                        <button type="submit" class="primary-btn glow-btn btn-large" id="exec-predict-btn">
+                            <span class="btn-text">⚡ Execute AI Prediction</span>
+                            <div class="loader" style="display:none;"></div>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- PAGE 4: RESULTS -->
+        <section id="results-view" class="view">
+            <div class="results-header">
+                <h2>📊 Forecast Output Analysis</h2>
+                <div class="results-toolbar">
+                    <button class="secondary-btn" id="new-prediction-btn">← New Prediction</button>
+                    <button class="secondary-btn" id="export-csv-btn">↓ Export CSV</button>
+                </div>
+            </div>
+
+            <div class="results-container">
+
+                <!-- Map + Local Stats -->
+                <div class="map-result-grid animate-slide-up">
+                    <div class="glass-panel local-stats-panel">
+                        <h4>📍 Local Forecast</h4>
+                        <div class="local-metric-box">
+                            <span class="lm-label" id="res-loc-name">---</span>
+                            <span class="lm-value" id="res-loc-temp">-- °C</span>
+                            <span class="confidence-badge" id="res-confidence-badge">± -- °C confidence</span>
+                        </div>
+                        <div class="date-box highlight" id="res-date-display">---</div>
+                        <p class="map-disclaimer">
+                            * AI prediction anchored to last 7 days of real-time telemetry for this location.
+                        </p>
+                    </div>
+
+                    <div class="glass-panel map-panel-result">
+                        <div id="result-map" class="embedded-map-container"></div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <!-- Telemetry Cards -->
+                <div class="glass-panel animate-slide-up" style="animation-delay:.1s; margin-top:1.5rem;">
+                    <h4>🌡️ Real-Time vs AI Predicted Telemetry</h4>
+                    <div class="telemetry-grid">
+                        <div class="telemetry-card">
+                            <span class="tc-label">Live Current Temp</span>
+                            <span class="tc-value" id="res-actual-temp">-- °C</span>
+                        </div>
+                        <div class="telemetry-card green">
+                            <span class="tc-label" id="res-model-type">RF+XGB Blend</span>
+                            <span class="tc-value" id="res-ai-temp">-- °C</span>
+                        </div>
+                        <div class="telemetry-card">
+                            <span class="tc-label">7-Day Avg Humidity</span>
+                            <span class="tc-value" id="res-humidity">-- %</span>
+                        </div>
+                        <div class="telemetry-card">
+                            <span class="tc-label">Confidence Margin</span>
+                            <span class="tc-value" id="res-margin" style="color:var(--warn)">± -- °C</span>
+                        </div>
+                        <div class="telemetry-card blue">
+                            <span class="tc-label">☔ 7-Day Avg Rainfall</span>
+                            <span class="tc-value" id="res-precipitation">-- mm</span>
+                        </div>
+                        <div class="telemetry-card">
+                            <span class="tc-label">☁️ Avg Cloud Cover</span>
+                            <span class="tc-value" id="res-cloud-cover">-- %</span>
+                        </div>
+                        <div class="telemetry-card amber">
+                            <span class="tc-label">☀️ Solar Radiation</span>
+                            <span class="tc-value" id="res-solar-radiation">-- MJ/m²</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <!-- Charts -->
+                <div class="chart-grid animate-slide-up" style="animation-delay:.2s; margin-top:1.5rem;">
+                    <div class="glass-panel chart-panel">
+                        <h4>📈 7-Day Regional Temperature Forecast</h4>
+                        <div class="chart-wrapper">
+                            <canvas id="regressionChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="glass-panel chart-panel">
+                        <h4>🎯 Model Deviation Radar</h4>
+                        <div class="chart-wrapper">
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-divider"></div>
+
+                <!-- Metrics Table -->
+                <div class="glass-panel metrics-panel animate-slide-up" style="animation-delay:.3s; margin-top:1.5rem;">
+                    <h4>🔬 Pipeline Confidence Metrics</h4>
+                    <table id="metrics-table">
+                        <thead>
+                            <tr>
+                                <th>Model Layer</th>
+                                <th>Metric</th>
+                                <th>Value</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Geospatial Telemetry</strong></td>
+                                <td>7-Day Baseline Humidity</td>
+                                <td id="table-baseline-hum" style="color:var(--accent)">-- %</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Random Forest</strong></td>
+                                <td>Tree Variance Margin (± °C)</td>
+                                <td id="table-margin-error" style="color:var(--warn)">--</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Random Forest</strong></td>
+                                <td>Holdout MAE</td>
+                                <td id="table-mae-rf" style="color:var(--success)">-- °C</td>
+                            </tr>
+                            <tr>
+                                <td><strong>XGBoost</strong></td>
+                                <td>Holdout MAE</td>
+                                <td id="table-mae-xgb" style="color:var(--success)">-- °C</td>
+                            </tr>
+                            <tr>
+                                <td><strong>RF+XGB Ensemble Blend</strong></td>
+                                <td>Blend Validation MAE</td>
+                                <td id="table-mae-baseline" style="color:var(--success)">-- °C</td>
+                            </tr>
+                            <tr>
+                                <td><strong>RF+XGB Ensemble Blend</strong></td>
+                                <td>R² Score</td>
+                                <td id="table-r2" style="color:var(--accent)">--</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Random Forest (CV)</strong></td>
+                                <td>5-Fold Cross-Val MAE</td>
+                                <td id="table-cv-mae" style="color:var(--accent)">-- °C</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- PAGE 5: ABOUT -->
+        <section id="about-view" class="view">
+            <div class="glass-panel document-panel animate-slide-up">
+                <h2>📖 About ClimateAI</h2>
+                <div class="section-divider"></div>
+                <h3>Project Description</h3>
+                <p>
+                    The Climate AI Platform v2.0 is a machine learning dashboard designed to forecast and visualize localized climate
+                    patterns with high real-world accuracy. The engine uses a <strong>Random Forest + XGBoost Weighted Ensemble</strong>
+                    pipeline trained on <strong>40 cities across all climate zones</strong> (2018–2025), incorporating
+                    <strong>precipitation, cloud cover, and solar radiation</strong> alongside temperature, humidity, wind, and pressure
+                    for a total of <strong>17 engineered features</strong>.
+                </p>
+                <h3>How to Use This Tool</h3>
+                <ol class="styled-list">
+                    <li><strong>Dashboard:</strong> Select target region (Continent → Country → City).</li>
+                    <li><strong>Timeline:</strong> Enter the target Year, Month, Day and run the AI prediction.</li>
+                    <li><strong>Results:</strong> View real-time telemetry (including rainfall, cloud &amp; solar), 7-day forecast chart, model deviation radar, and downloadable CSV.</li>
+                </ol>
+                <h3>Technical Architecture</h3>
+                <p>
+                    Single-page application bridging <strong>Vanilla JS + Leaflet + Chart.js</strong> across a <strong>Flask REST API</strong>
+                    backend with <strong>SQLite</strong> authentication, <strong>Open-Meteo</strong> real-time telemetry (7-day anchor including
+                    precipitation, cloud cover, solar radiation), and a <strong>Random Forest / XGBoost</strong> auto-calibrated ensemble blend
+                    trained on 6 years of global historical data. Feature schema is locked at training time to prevent inference mismatch.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/locations.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

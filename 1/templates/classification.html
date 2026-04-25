@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block content %}
+  <section class="card">
+    <h2>Logistic Regression — Multi-Output Classification</h2>
+    <form method="post" class="form-grid">
+      <label>
+        Year
+        <input type="number" name="year" value="{{ inputs.year }}" placeholder="e.g., 1990" required min="1500" max="2100" />
+      </label>
+      <label>
+        Month
+        <input type="number" name="month" value="{{ inputs.month }}" placeholder="1-12" required min="1" max="12" />
+      </label>
+      <label>
+        Day
+        <input type="number" name="day" value="{{ inputs.day }}" placeholder="1-31" required min="1" max="31" />
+      </label>
+      <button class="btn" type="submit">Classify</button>
+    </form>
+
+    {% if prediction %}
+      {% if prediction.error %}
+        <div class="alert">{{ prediction.error }}</div>
+      {% else %}
+        <h3>Predicted Classes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Class</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for t in targets %}
+                <tr>
+                  <td>{{ t }}</td>
+                  <td>{{ prediction[t] }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="hint">Classes are derived from 3 uniform bins (0→Low, 1→Medium, 2→High).</p>
+      {% endif %}
+    {% endif %}
+  </section>
+{% endblock %}
